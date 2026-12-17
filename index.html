@@ -2277,6 +2277,33 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   };
   window.cpSyncRates();
   setInterval(window.cpSyncRates, 60000);
+  window.cpEngUnlock = function() {
+    var inp = document.getElementById('cp-eng-in');
+    var val = (inp ? inp.value : '').trim();
+    if (!val) { alert('Введите кодовое слово!'); return; }
+    var unlockEng = function() {
+      if (inp) inp.value = '';
+      var g = document.getElementById('cp-eng-gate'); if (g) g.style.display = 'none';
+      var b = document.getElementById('cp-eng-body'); if (b) b.style.display = 'block';
+      var st = document.getElementById('cp-eng-status');
+      if (st) { st.textContent = 'Активен'; st.style.color = '#4ade80'; }
+      var rt = document.getElementById('cp-eng-rates');
+      if (rt && window.CP_RATES) rt.textContent = 'Биржа TON: $' + window.CP_RATES.TON + ' | RUB: ' + window.CP_RATES.RUB + ' | KZT: ' + window.CP_RATES.KZT;
+    };
+    if (typeof window.cpVerifyAdminSecret === 'function') {
+      window.cpVerifyAdminSecret(val, unlockEng);
+    } else {
+      alert('Модуль защиты загружается, попробуйте через секунду');
+    }
+  };
+  window.cpEngLock = function() {
+    localStorage.removeItem('cp_is_engineer');
+    var inp = document.getElementById('cp-eng-in'); if (inp) inp.value = '';
+    var b = document.getElementById('cp-eng-body'); if (b) b.style.display = 'none';
+    var g = document.getElementById('cp-eng-gate'); if (g) g.style.display = 'block';
+    var st = document.getElementById('cp-eng-status');
+    if (st) { st.textContent = 'Закрыт'; st.style.color = '#9ca3af'; }
+  };
   function mountAdmin() {
     const host = document.querySelector('#pg-set .set-box') || document.getElementById('pg-set');
     if (!host || document.getElementById('cp-unified-admin')) return;
@@ -2285,7 +2312,7 @@ body.cp-no-ads .cp-tab-screen{top:50px}
     box.style.cssText = 'margin:14px 0;padding:14px;border:1px solid #d4af37;border-radius:14px;background:#161b26;color:#f3f4f6;font-family:sans-serif;';
     box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:700;color:#f5d061;font-size:15px;">🛡️ Кабинет Администратора-Инженера</span><span id="cp-eng-status" style="font-size:11px;color:#9ca3af;">Закрыт</span></div>' +
       '<div id="cp-eng-gate"><input id="cp-eng-in" type="password" placeholder="Введите кодовое слово..." style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin-bottom:8px;">' +
-      '<button id="cp-eng-btn" style="width:100%;padding:10px;border:none;border-radius:8px;background:#d4af37;color:#000;font-weight:700;cursor:pointer;">Войти в Кабинет Инженера</button></div>' +
+      '<button id="cp-eng-btn" onclick="window.cpEngUnlock()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#d4af37;color:#000;font-weight:700;cursor:pointer;">Войти в Кабинет Инженера</button></div>' +
       '<div id="cp-eng-body" style="display:none;font-size:13px;line-height:1.5;">' +
       '<div style="color:#4ade80;font-weight:700;margin-bottom:6px;">✅ Доступ подтверждён (SHA-256)</div>' +
       '<div>• Кошелёк TON: <span style="color:#f5d061;word-break:break-all;">UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD</span></div>' +
@@ -2295,7 +2322,7 @@ body.cp-no-ads .cp-tab-screen{top:50px}
       '<button onclick="var b=(+localStorage.getItem(\'cp_gb\')||1250)+1000;localStorage.setItem(\'cp_gb\',String(b));localStorage.setItem(\'cp_crowns\',String(b));if(window.cpS){cpS.gBal=b;if(window.cpDraw)cpDraw();}alert(\'Начислено +1000 👑\');" style="flex:1;padding:8px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;">+1000 👑</button>' +
       '<button onclick="window.cpSyncRates();alert(\'Курсы обновлены!\');" style="flex:1;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;">Обновить курсы</button>' +
       '</div>' +
-      '<button id="cp-eng-exit" style="width:100%;margin-top:8px;padding:8px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">Выйти из Кабинета Инженера</button>' +
+      '<button id="cp-eng-exit" onclick="window.cpEngLock()" style="width:100%;margin-top:8px;padding:8px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">Выйти из Кабинета Инженера</button>' +
       '</div>';
     host.appendChild(box);
     document.getElementById('cp-eng-btn').onclick = function() {
