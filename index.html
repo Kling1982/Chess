@@ -2289,4 +2289,118 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   else mountAdmin();
 })();
 </script>
+<script id='cp-ton-verifier'>
+(function(){
+  window.CP_TON_WALLET = 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD';
+  window.cpCheckTonTx = async function(memoCode) {
+    try {
+      const r = await fetch('https://toncenter.com/api/v2/getTransactions?address=UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD&limit=15');
+      const d = await r.json();
+      if (!d || !d.ok || !Array.isArray(d.result)) return false;
+      const used = JSON.parse(localStorage.getItem('cp_used_tx') || '[]');
+      for (const tx of d.result) {
+        const h = tx.transaction_id && tx.transaction_id.hash;
+        const msg = (tx.in_msg && tx.in_msg.message) || '';
+        const val = Number((tx.in_msg && tx.in_msg.value) || 0) / 1e9;
+        if (h && !used.includes(h) && val > 0 && memoCode && msg.includes(memoCode)) {
+          used.push(h);
+          localStorage.setItem('cp_used_tx', JSON.stringify(used));
+          const tonUsd = (window.CP_RATES && window.CP_RATES.TON) || 5.5;
+          const crowns = Math.max(10, Math.round(val * tonUsd * 100));
+          const cur = parseInt(localStorage.getItem('cp_crowns') || '0', 10);
+          localStorage.setItem('cp_crowns', String(cur + crowns));
+          return crowns;
+        }
+      }
+    } catch(e) {}
+    return false;
+  };
+})();
+</script>
+<script id='cp-supa-bridge'>
+(function(){
+  window.CP_CLOUD = {
+    url: localStorage.getItem('cp_sb_url') || '',
+    key: localStorage.getItem('cp_sb_key') || ''
+  };
+  window.cpCloudSync = async function(table, method, payload, query) {
+    const u = localStorage.getItem('cp_sb_url') || '';
+    const k = localStorage.getItem('cp_sb_key') || '';
+    if (!u || !k) return null;
+    try {
+      const endpoint = u.replace(/\/$/, '') + '/rest/v1/' + table + (query || '');
+      const opts = {
+        method: method || 'GET',
+        headers: {
+          'apikey': k, 'Authorization': 'Bearer ' + k,
+          'Content-Type': 'application/json', 'Prefer': 'return=representation'
+        }
+      };
+      if (payload) opts.body = JSON.stringify(payload);
+      const res = await fetch(endpoint, opts);
+      return await res.json();
+    } catch(e) { return null; }
+  };
+  window.cpSyncStateLoop = async function() {
+    const uid = localStorage.getItem('cp_uid');
+    if (!uid || !localStorage.getItem('cp_sb_url')) return;
+    const crowns = parseInt(localStorage.getItem('cp_crowns') || '0', 10);
+    await window.cpCloudSync('players', 'POST', {id: uid, crowns: crowns, updated_at: new Date().toISOString()}, '?on_conflict=id');
+  };
+  setInterval(window.cpSyncStateLoop, 15000);
+})();
+</script>
+<script id='cp-admin-ext-mod'>
+(function(){
+  function extendAdmin() {
+    const body = document.getElementById('cp-adm-body');
+    if (!body || document.getElementById('cp-adm-ext')) return;
+    const ext = document.createElement('div');
+    ext.id = 'cp-adm-ext';
+    ext.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid #333;display:flex;flex-direction:column;gap:8px;';
+    ext.innerHTML = '<div style="color:#d4af37;font-weight:700;">⚙️ Управление системой (без вывода)</div>' +
+      '<input id="cp-adm-banner-in" placeholder="Текст рекламного баннера..." style="padding:7px;border-radius:6px;border:1px solid #333;background:#0b0c10;color:#fff;">' +
+      '<button id="cp-adm-banner-save" style="padding:7px;border:none;border-radius:6px;background:#d4af37;color:#000;font-weight:700;">Обновить баннер</button>' +
+      '<input id="cp-adm-sb-url" placeholder="Supabase URL (https://...)" style="padding:7px;border-radius:6px;border:1px solid #333;background:#0b0c10;color:#fff;">' +
+      '<input id="cp-adm-sb-key" type="password" placeholder="Supabase Anon Key" style="padding:7px;border-radius:6px;border:1px solid #333;background:#0b0c10;color:#fff;">' +
+      '<button id="cp-adm-sb-save" style="padding:7px;border:none;border-radius:6px;background:#00897b;color:#fff;font-weight:700;">Сохранить базу Supabase</button>' +
+      '<div style="display:flex;gap:6px;">' +
+      '<button id="cp-adm-unban" style="flex:1;padding:7px;border:none;border-radius:6px;background:#c62828;color:#fff;">Снять все баны</button>' +
+      '<button id="cp-adm-ton-test" style="flex:1;padding:7px;border:none;border-radius:6px;background:#283593;color:#fff;">Проверить TON</button>' +
+      '</div>';
+    body.appendChild(ext);
+    const savedB = localStorage.getItem('cp_custom_banner');
+    const bEl = document.getElementById('cp-ad-banner');
+    if (savedB && bEl) bEl.textContent = savedB;
+    document.getElementById('cp-adm-banner-in').value = savedB || '';
+    document.getElementById('cp-adm-sb-url').value = localStorage.getItem('cp_sb_url') || '';
+    document.getElementById('cp-adm-sb-key').value = localStorage.getItem('cp_sb_key') || '';
+    document.getElementById('cp-adm-banner-save').onclick = function() {
+      const txt = document.getElementById('cp-adm-banner-in').value.trim();
+      localStorage.setItem('cp_custom_banner', txt);
+      if (bEl && txt) bEl.textContent = txt;
+      alert('Рекламный баннер обновлён!');
+    };
+    document.getElementById('cp-adm-sb-save').onclick = function() {
+      localStorage.setItem('cp_sb_url', document.getElementById('cp-adm-sb-url').value.trim());
+      localStorage.setItem('cp_sb_key', document.getElementById('cp-adm-sb-key').value.trim());
+      alert('Ключи Supabase сохранены!');
+    };
+    document.getElementById('cp-adm-unban').onclick = function() {
+      localStorage.removeItem('cp_perm_ban');
+      localStorage.setItem('cp_adm_tries', '0');
+      localStorage.setItem('cp_chat_warns', '0');
+      localStorage.removeItem('cp_chat_ban_until');
+      alert('Блокировки чата и входа сброшены!');
+    };
+    document.getElementById('cp-adm-ton-test').onclick = async function() {
+      const memo = prompt('Введите Memo-код платежа для проверки:');
+      if (!memo) return;
+      const got = await window.cpCheckTonTx(memo.trim());
+      alert(got ? ('Найдено! Зачислено ' + got + ' 👑') : 'Новых платежей с таким кодом не найдено.');
+    };
+  }
+  const iv = setInterval(() => { if (document.getElementById('cp-adm-body')) { extendAdmin(); clearInterval(iv); } }, 500);
+})();
+</script>
 </body></html>
