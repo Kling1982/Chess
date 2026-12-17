@@ -2403,4 +2403,44 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   const iv = setInterval(() => { if (document.getElementById('cp-adm-body')) { extendAdmin(); clearInterval(iv); } }, 500);
 })();
 </script>
+<script id='cp-silent-pay'>
+(function(){
+  function getMemo() {
+    let m = localStorage.getItem('cp_pay_memo');
+    if (!m) {
+      m = 'CP-' + Math.floor(100000 + Math.random() * 900000);
+      localStorage.setItem('cp_pay_memo', m);
+    }
+    return m;
+  }
+  window.cpAutoConfirmPay = async function(btn) {
+    const memo = getMemo();
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Проверка и расчёт...'; }
+    const crowns = typeof window.cpCheckTonTx === 'function' ? await window.cpCheckTonTx(memo) : false;
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+    if (crowns) {
+      localStorage.removeItem('cp_pay_memo');
+      alert('✅ Оплата подтверждена! Зачислено: ' + crowns + ' 👑');
+      location.reload();
+    } else {
+      alert('⏳ Платёж пока обрабатывается шлюзом. Подождите 15–20 секунд и нажмите кнопку снова.');
+    }
+  };
+  function attachPayHook() {
+    document.querySelectorAll('button, a').forEach(el => {
+      const txt = (el.textContent || '').trim().toLowerCase();
+      if ((txt.includes('я оплатил') || txt.includes('проверить оплату')) && !el.dataset.cpPayHooked) {
+        el.dataset.cpPayHooked = '1';
+        el.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.cpAutoConfirmPay(el);
+        }, true);
+      }
+    });
+  }
+  setInterval(attachPayHook, 1000);
+})();
+</script>
 </body></html>
