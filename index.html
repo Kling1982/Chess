@@ -1798,4 +1798,62 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   setInterval(ensureNavAndChat,500);
 })();
 </script>
+<script data-cp-keep="1">
+(function(){
+  var FALLBACK_WORDS=["хуй","пизд","еба","ёба","бля","сука","мудак","пидор","гандон","шлюх","наркот","героин","кокаин","мефедрон","закладк","оружи","пистолет","автомат","гранат","взрывчат","теракт","путин","зеленск","навальн","войн","сво","украин","росси","партия","выборы","митинг"];
+  function checkChatCensor(txt){
+    var u=localStorage.getItem("cp_nick")||"King_2632";
+    var STR=JSON.parse(localStorage.getItem("cp_cs")||"{}");
+    var BAN=JSON.parse(localStorage.getItem("cp_cb")||"{}");
+    var LMT=+(localStorage.getItem("cp_clm")||0);
+    var now=Date.now();
+    if(BAN[u]&&now-BAN[u]<86400000){alert("Вы заблокированы в чате на 24 часа за нарушение правил.");return false}
+    var tl=txt.toLowerCase(),bad="";
+    if(/(https?:\/\/|www\.|t\.me\/|@[a-z0-9_]+|\.[a-z]{2,4}(\/|$))/i.test(tl))bad="Ссылки и контакты запрещены";
+    else if(/(.)\1{5,}/.test(tl)||txt.length>220)bad="Спам / слишком длинное сообщение";
+    else{
+      var wList=(typeof WORDS!=="undefined"&&Array.isArray(WORDS))?WORDS:FALLBACK_WORDS;
+      for(var i=0;i<wList.length;i++){if(tl.indexOf(wList[i])>=0){bad="Запрещённая тема (политика, наркотики, оружие или оскорбления)";break}}
+    }
+    if(!bad&&now-LMT<3000)bad="Флуд (не пишите чаще 1 раза в 3 секунды)";
+    if(bad){
+      STR[u]=(STR[u]||0)+1;
+      if(STR[u]>=3){BAN[u]=now;alert(bad+". Лимит нарушений исчерпан — БАН на 24 часа!")}
+      else alert(bad+". Предупреждение "+STR[u]+"/3");
+      localStorage.setItem("cp_cs",JSON.stringify(STR));
+      localStorage.setItem("cp_cb",JSON.stringify(BAN));
+      return false;
+    }
+    localStorage.setItem("cp_clm",String(now));
+    return true;
+  }
+  var origSendCrown=window.cpSendCrownChat;
+  window.cpSendCrownChat=function(p){
+    var inp=document.getElementById("cp-cinp");
+    var txt=p||(inp?inp.value.trim():"");
+    if(!txt)return;
+    if(!p&&!checkChatCensor(txt)){if(inp)inp.value="";return}
+    if(typeof origSendCrown==="function")origSendCrown(p);
+  };
+  function bindCensorUI(){
+    var chat=document.getElementById("cp-tab-chat");
+    if(chat&&!chat.querySelector(".cp-rules")){
+      var b=document.createElement("div");
+      b.className="cp-rules";
+      b.setAttribute("data-cp-keep","1");
+      b.style.cssText="background:#1a1f2e;border:1px solid #7c3aed;border-radius:10px;padding:10px;margin-bottom:12px;font-size:11px;color:#cbd5e1;line-height:1.4";
+      b.textContent="🛡️ Правила чата: запрещены политика, наркотики, оружие, спам, флуд, ссылки и оскорбления. 3 нарушения = автоматический бан на 24 часа.";
+      var cbox=document.getElementById("cp-cbox");
+      var card=cbox?cbox.closest(".cp-card"):null;
+      if(card)chat.insertBefore(b,card);else chat.appendChild(b);
+    }
+    var inp=document.getElementById("cp-cinp");
+    if(inp&&!inp._censorKey){
+      inp._censorKey=true;
+      inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();window.cpSendCrownChat()}});
+    }
+  }
+  setInterval(bindCensorUI,500);
+})();
+</script>
 </body></html>
