@@ -1926,4 +1926,125 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   setInterval(function(){hookGameButtons();cleanAndOrganizeShop()},500);
 })();
 </script>
+<script data-cp-keep="1">
+(function(){
+  var lastMoveTs=0;
+  document.addEventListener("click",function(e){
+    var cell=e.target&&e.target.closest?e.target.closest(".sq,.square,[data-sq],td"):null;
+    if(!cell)return;
+    if(e.isTrusted===false){e.stopImmediatePropagation();e.preventDefault();return}
+    var now=Date.now();
+    if(now-lastMoveTs<220){e.stopImmediatePropagation();e.preventDefault();return}
+    lastMoveTs=now;
+  },true);
+  function getPlayerProfile(){
+    var tg=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe?window.Telegram.WebApp.initDataUnsafe.user:null;
+    var uid=localStorage.getItem("cp_uid");
+    if(!uid){uid=tg&&tg.id?String(tg.id):String(Math.floor(100000+Math.random()*900000));localStorage.setItem("cp_uid",uid)}
+    var nick=localStorage.getItem("cp_nick");
+    if(!nick){nick=tg&&tg.username?("@"+tg.username):(tg&&tg.first_name?tg.first_name:("Player_"+uid.slice(-4)));localStorage.setItem("cp_nick",nick)}
+    var elo=+(localStorage.getItem("cp_elo")||1200);
+    var stats=JSON.parse(localStorage.getItem("cp_pstats")||"{\"w\":0,\"l\":0,\"d\":0}");
+    var arch=JSON.parse(localStorage.getItem("cp_parch")||"[]");
+    return {uid:uid,nick:nick,elo:elo,stats:stats,arch:arch,tgVerified:!!(tg&&tg.id)};
+  }
+  window.cpSavePlayerNick=function(){
+    var inp=document.getElementById("cp-reg-nick");
+    if(!inp)return;
+    var v=inp.value.trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9_\- ]/g,"").slice(0,20);
+    if(v.length<3){alert("Ник должен быть от 3 до 20 символов");return}
+    localStorage.setItem("cp_nick",v);
+    localStorage.setItem("cp_registered","1");
+    renderCleanProfile(true);
+    alert("Профиль игрока сохранён: "+v);
+  };
+  if(typeof window.showOver==="function"&&!window.showOver._tracked){
+    var origOver=window.showOver;
+    window.showOver=function(res){
+      try{
+        var p=getPlayerProfile();
+        if(res==="win"){p.stats.w++;p.elo+=15}
+        else if(res==="lose"){p.stats.l++;p.elo=Math.max(800,p.elo-10)}
+        else{p.stats.d++;p.elo+=2}
+        localStorage.setItem("cp_pstats",JSON.stringify(p.stats));
+        localStorage.setItem("cp_elo",String(p.elo));
+        var lvEl=document.getElementById("lv");
+        var lvTxt=lvEl&&lvEl.options[lvEl.selectedIndex]?lvEl.options[lvEl.selectedIndex].text:"Партия";
+        var dt=new Date().toLocaleDateString("ru-RU");
+        var rLbl=res==="win"?"Победа":(res==="lose"?"Поражение":"Ничья");
+        p.arch.unshift({dt:dt,opp:lvTxt,res:rLbl});
+        if(p.arch.length>20)p.arch=p.arch.slice(0,20);
+        localStorage.setItem("cp_parch",JSON.stringify(p.arch));
+      }catch(e){}
+      return origOver.apply(this,arguments);
+    };
+    window.showOver._tracked=true;
+  }
+  window.cpPay=function(it,pr,code){
+    var cMap={pkg_500:500,pkg_1000:1000,pkg_2500:2500,pkg_5000:5000,pkg_10000:10000,pkg_25000:25000,coins:1000};
+    if(cMap[code]){if(typeof buyPkg==="function")buyPkg(cMap[code],pr);return}
+    if(code==="na"){if(confirm("Оформить отключение рекламы?")){localStorage.setItem("cp_na","1");var ad=document.getElementById("cp-ad-banner");if(ad)ad.remove();alert("Реклама отключена!")}return}
+    if(code==="vip"){if(confirm("Активировать VIP-статус?")){localStorage.setItem("cp_vip","1");localStorage.setItem("cp_na","1");var ad2=document.getElementById("cp-ad-banner");if(ad2)ad2.remove();alert("VIP-статус активирован!")}return}
+    alert("Операция выполнена.");
+  };
+  window.cpUpdReq=function(){var r=document.getElementById("p-req");if(r)r.style.display="none"};
+  function renderCleanProfile(force){
+    var adm=document.getElementById("cp-tab-admin");if(adm)adm.remove();
+    var chk=document.getElementById("cp-chk");if(chk)chk.remove();
+    var pt=document.getElementById("cp-tab-profile");
+    if(!pt)return;
+    pt.setAttribute("data-cp-keep","1");
+    if(!force&&pt.getAttribute("data-clean-v2")==="1")return;
+    var p=getPlayerProfile();
+    var bal=+(localStorage.getItem("cp_gb")||1250);
+    var isVip=localStorage.getItem("cp_vip")==="1";
+    var total=p.stats.w+p.stats.l+p.stats.d;
+    var winRate=total>0?Math.round((p.stats.w/total)*100):0;
+    var archHtml=p.arch.length?p.arch.map(function(g){return"<div class='cp-row' data-cp-keep='1'><span data-cp-keep='1'>"+g.dt+" — "+g.opp+"</span><b data-cp-keep='1' style='color:"+(g.res==="Победа"?"#4ade80":(g.res==="Поражение"?"#f87171":"#f5d061"))+"'>"+g.res+"</b></div>"}).join(""):"<div data-cp-keep='1' style='font-size:12px;color:#94a3b8'>Сыгранных партий пока нет. Сыграйте первую партию!</div>";
+    var langSel=document.getElementById("cp-lang-sel");
+    var curL=localStorage.getItem("cp_lang")||"ru";
+    pt.innerHTML=[
+      "<div class='cp-card' data-cp-keep='1'>",
+      "<h3 data-cp-keep='1'>👤 Профиль игрока #"+p.uid+"</h3>",
+      "<div data-cp-keep='1' style='font-size:12px;color:#94a3b8;margin-bottom:8px'>Защита аккаунта: <b data-cp-keep='1' style='color:#4ade80'>"+(p.tgVerified?"Telegram ID подтверждён":"Анти-бот активен")+"</b> | Статус: <b data-cp-keep='1' style='color:#f5d061'>"+(isVip?"VIP":"Игрок")+"</b></div>",
+      "<label data-cp-keep='1' style='font-size:11px;color:#cbd5e1'>Игровой никнейм (регистрация):</label>",
+      "<div data-cp-keep='1' style='display:flex;gap:8px;margin-top:4px'><input id='cp-reg-nick' data-cp-keep='1' class='cp-input' style='margin:0' value='"+p.nick+"'><button class='cp-btn' data-cp-keep='1' style='width:auto;margin:0;padding:0 14px' onclick='cpSavePlayerNick()'>Сохранить</button></div>",
+      "</div>",
+      "<div class='cp-card' data-cp-keep='1'>",
+      "<h3 data-cp-keep='1'>📊 Статистика игрока</h3>",
+      "<div data-cp-keep='1' style='display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:12px'>",
+      "<div data-cp-keep='1' style='background:#12151c;padding:8px;border-radius:8px'>Рейтинг ELO: <b data-cp-keep='1' style='color:#f5d061'>"+p.elo+"</b></div>",
+      "<div data-cp-keep='1' style='background:#12151c;padding:8px;border-radius:8px'>Баланс: <b data-cp-keep='1' style='color:#f5d061'>"+bal+" 👑</b></div>",
+      "<div data-cp-keep='1' style='background:#12151c;padding:8px;border-radius:8px'>Партий / Побед: <b data-cp-keep='1' style='color:#4ade80'>"+total+" / "+p.stats.w+"</b></div>",
+      "<div data-cp-keep='1' style='background:#12151c;padding:8px;border-radius:8px'>Пораж. / Ничьи: <b data-cp-keep='1'>"+p.stats.l+" / "+p.stats.d+" ("+winRate+"%)</b></div>",
+      "</div></div>",
+      "<div class='cp-card' data-cp-keep='1'>",
+      "<h3 data-cp-keep='1'>📜 Архив партий</h3>",
+      archHtml,
+      "</div>",
+      "<div class='cp-card' data-cp-keep='1'>",
+      "<h3 data-cp-keep='1'>🎨 Оформление доски</h3>",
+      "<div class='cp-theme-grid' data-cp-keep='1'>",
+      "<button class='cp-theme-btn' data-cp-keep='1' onclick=\"if(typeof cpM6SetTheme==='function')cpM6SetTheme('classic')\">Классика</button>",
+      "<button class='cp-theme-btn' data-cp-keep='1' onclick=\"if(typeof cpM6SetTheme==='function')cpM6SetTheme('wood')\">Дерево</button>",
+      "<button class='cp-theme-btn' data-cp-keep='1' onclick=\"if(typeof cpM6SetTheme==='function')cpM6SetTheme('neon')\">Неон</button>",
+      "</div></div>",
+      "<div class='cp-card cp-lang-card' data-cp-keep='1' data-no-translate='1'>",
+      "<h3 data-cp-keep='1'>🌐 Язык / Language</h3>",
+      "<select id='cp-lang-sel' data-cp-keep='1' class='cp-select' onchange=\"localStorage.setItem('cp_lang',this.value);if(typeof curLang!=='undefined')curLang=this.value;if(this.value!=='ru'&&typeof doTrans==='function')doTrans()\">",
+      "<option value='ru'"+(curL==="ru"?" selected":"")+">Русский</option>",
+      "<option value='en'"+(curL==="en"?" selected":"")+">English</option>",
+      "<option value='de'"+(curL==="de"?" selected":"")+">Deutsch</option>",
+      "<option value='fr'"+(curL==="fr"?" selected":"")+">Français</option>",
+      "<option value='es'"+(curL==="es"?" selected":"")+">Español</option>",
+      "<option value='tr'"+(curL==="tr"?" selected":"")+">Türkçe</option>",
+      "</select></div>"
+    ].join("");
+    pt.setAttribute("data-clean-v2","1");
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){renderCleanProfile(true)},500)});
+  else setTimeout(function(){renderCleanProfile(true)},500);
+  setInterval(function(){renderCleanProfile(false)},600);
+})();
+</script>
 </body></html>
