@@ -1856,4 +1856,74 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   setInterval(bindCensorUI,500);
 })();
 </script>
+<script data-cp-keep="1">
+(function(){
+  window.cpOpenCrownHub=function(){if(typeof cpTab==="function")cpTab("shop")};
+  window.cpBuyGameItem=function(type,cost,qty,label){
+    var bal=+(localStorage.getItem("cp_gb")||1250);
+    if(bal<cost){alert("Недостаточно Корон! Нужно: "+cost+" 👑");return}
+    bal-=cost;localStorage.setItem("cp_gb",bal);
+    if(typeof cpDraw==="function")cpDraw();
+    if(type==="hint"){var h=+(localStorage.getItem("cp_inv_hint")||0)+qty;localStorage.setItem("cp_inv_hint",h);alert("Куплено: "+label+". Доступно подсказок: "+h)}
+    else if(type==="undo"){var u=+(localStorage.getItem("cp_inv_undo")||0)+qty;localStorage.setItem("cp_inv_undo",u);alert("Куплено: "+label+". Доступно отмен хода: "+u)}
+    else if(type==="ticket"){var t=+(localStorage.getItem("cp_inv_ticket")||0)+qty;localStorage.setItem("cp_inv_ticket",t);alert("Куплено: "+label+". Билетов в наличии: "+t)}
+    else if(type==="vip"){localStorage.setItem("cp_vip","1");localStorage.setItem("cp_na","1");alert("VIP-статус на 7 дней активирован!")}
+  };
+  function chargeAction(type,cost,title){
+    if(localStorage.getItem("cp_vip")==="1")return true;
+    var key="cp_inv_"+type;
+    var inv=+(localStorage.getItem(key)||0);
+    if(inv>0){localStorage.setItem(key,inv-1);return true}
+    var bal=+(localStorage.getItem("cp_gb")||1250);
+    if(bal<cost){alert(title+" стоит "+cost+" 👑. Пополните баланс или купите пакет в Магазине.");return false}
+    if(!confirm(title+" — списать "+cost+" 👑 с баланса?"))return false;
+    bal-=cost;localStorage.setItem("cp_gb",bal);
+    if(typeof cpDraw==="function")cpDraw();
+    return true;
+  }
+  function hookGameButtons(){
+    if(typeof window.hint==="function"&&!window.hint._paid){
+      var origHint=window.hint;
+      window.hint=function(){if(!chargeAction("hint",2,"Подсказка хода"))return;return origHint.apply(this,arguments)};
+      window.hint._paid=true;
+    }
+    if(typeof window.undo==="function"&&!window.undo._paid){
+      var origUndo=window.undo;
+      window.undo=function(){if(!chargeAction("undo",3,"Отмена хода"))return;return origUndo.apply(this,arguments)};
+      window.undo._paid=true;
+    }
+    if(typeof window.cpUseHint==="function"&&!window.cpUseHint._paid){
+      var origUseHint=window.cpUseHint;
+      window.cpUseHint=function(){if(!chargeAction("hint",2,"Подсказка хода"))return;return origUseHint.apply(this,arguments)};
+      window.cpUseHint._paid=true;
+    }
+    var btns=document.querySelectorAll("#pg-game .ctl button");
+    btns.forEach(function(b){
+      var tx=b.textContent||"";
+      if(tx.indexOf("Назад")>=0&&tx.indexOf("👑")<0)b.textContent="↩ Назад (3 👑)";
+      if(tx.indexOf("Подсказка")>=0&&tx.indexOf("👑")<0)b.textContent="💡 Подсказка (2 👑)";
+    });
+  }
+  function cleanAndOrganizeShop(){
+    var m=document.getElementById("tg-crown-modal");if(m)m.remove();
+    document.querySelectorAll("button").forEach(function(b){if((b.textContent||"").indexOf("КОРОНЫ И МАГАЗИН")>=0)b.remove()});
+    var shop=document.getElementById("cp-tab-shop");
+    if(shop&&!document.getElementById("cp-shop-boosters")){
+      var card=document.createElement("div");
+      card.id="cp-shop-boosters";
+      card.className="cp-card";
+      card.setAttribute("data-cp-keep","1");
+      card.innerHTML=[
+        "<h3 data-cp-keep='1'>♟ Игровые возможности (за Короны)</h3>",
+        "<div class='cp-row' data-cp-keep='1'><div data-cp-keep='1'><b>💡 Подсказка хода (1 шт.)</b><br><small style='color:#94a3b8'>Помощь лучшего хода в партии</small></div><button class='cp-btn' data-cp-keep='1' style='width:auto;padding:7px 12px;margin:0' onclick=\"cpBuyGameItem('hint',2,1,'Подсказка хода')\">2 👑</button></div>",
+        "<div class='cp-row' data-cp-keep='1'><div data-cp-keep='1'><b>↩️ Отмена хода (1 шт.)</b><br><small style='color:#94a3b8'>Вернуть последний ход назад</small></div><button class='cp-btn' data-cp-keep='1' style='width:auto;padding:7px 12px;margin:0' onclick=\"cpBuyGameItem('undo',3,1,'Отмена хода')\">3 👑</button></div>",
+        "<div class='cp-row' data-cp-keep='1'><div data-cp-keep='1'><b>🏆 Билет в Турнир</b><br><small style='color:#94a3b8'>Допуск в турнирную сетку</small></div><button class='cp-btn' data-cp-keep='1' style='width:auto;padding:7px 12px;margin:0' onclick=\"cpBuyGameItem('ticket',5,1,'Билет в Турнир')\">5 👑</button></div>",
+        "<div class='cp-row' data-cp-keep='1' style='border:none'><div data-cp-keep='1'><b style='color:#f5d061'>⭐ VIP-статус на 7 дней</b><br><small style='color:#94a3b8'>Безлимитные подсказки, отмены хода, без рекламы и x2 наград</small></div><button class='cp-btn' data-cp-keep='1' style='width:auto;padding:7px 12px;margin:0' onclick=\"cpBuyGameItem('vip',250,1,'VIP-статус на 7 дней')\">250 👑</button></div>"
+      ].join("");
+      shop.insertBefore(card,shop.firstChild);
+    }
+  }
+  setInterval(function(){hookGameButtons();cleanAndOrganizeShop()},500);
+})();
+</script>
 </body></html>
