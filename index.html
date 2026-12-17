@@ -1432,16 +1432,16 @@ if(el.closest('#cp-new-admin-wrapper'))return;
 var t=el.innerText||'';
 if(t.indexOf('Связь с Администратором')!==-1&&t.indexOf('Отправить письмо Администратору')!==-1&&t.length<400){contactCard=el;}
 });
-document.querySelectorAll('.adm-box,#cp-eng-tools,#cp-eng-modal').forEach(function(el){el.remove();});
-document.querySelectorAll('div,section').forEach(function(el){
-if(el.closest('#cp-new-admin-wrapper')||el===wrap||el.id==='pg-set'||el.classList.contains('set-box'))return;
-var t=el.innerText||'';
-if((t.indexOf('Кабинет Администратора-Инженера')!==-1||t.indexOf('ПАНЕЛЬ ИНЖЕНЕРА-ХОЗЯИНА')!==-1)&&t.indexOf('Настройки приложения')===-1){el.remove();}
+document.querySelectorAll('.adm-box,#cp-eng-tools,#cp-eng-modal').forEach(function(el){
+  if(!el.contains(wrap))el.remove();
 });
-if(contactCard&&contactCard.parentElement){
-if(contactCard.nextElementSibling!==wrap){contactCard.parentElement.insertBefore(wrap,contactCard.nextSibling);}
-wrap.style.display='block';
+var sb=document.querySelector('#pg-set .set-box')||document.getElementById('pg-set');
+if(contactCard&&contactCard.parentElement&&!contactCard.closest('#cp-new-admin-wrapper')){
+  if(contactCard.nextElementSibling!==wrap)contactCard.parentElement.insertBefore(wrap,contactCard.nextSibling);
+}else if(sb&&wrap.parentElement!==sb){
+  sb.appendChild(wrap);
 }
+wrap.style.display='block';
 }
 function cpAdminUnlock(){
 var inp=document.getElementById('cp-adm-pass');
