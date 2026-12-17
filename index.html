@@ -46,7 +46,7 @@ body.cp-no-ads .cp-tab-screen { top: 50px; }
 function cpInit() {
   const d = document.createElement('div');
   d.innerHTML = [
-    "<div id='cp-topbar'><div class='cp-brand' onclick='cpTap()'>&#9818; CHESS PRO</div><div class='cp-wallet-pill' onclick='cpTogCurr()'><span id='cp-bal'></span><span class='cp-switch-badge' id='cp-cmode'></span></div></div>",
+    "<div id='cp-topbar'><div class='cp-brand' >&#9818; CHESS PRO</div><div class='cp-wallet-pill' onclick='cpTogCurr()'><span id='cp-bal'></span><span class='cp-switch-badge' id='cp-cmode'></span></div></div>",
     "<div id='cp-ad-banner'><div style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px' onclick='window.open(cpS.adLnk)'><span class='cp-ad-tag'>РЕКЛАМА</span><span id='cp-ad-t'></span></div><button class='cp-ad-close' onclick=\"cpTab('shop')\">Убрать</button></div>",
     "<div id='cp-tab-chat' class='cp-tab-screen'><div class='cp-card'><h3>Чат игроков</h3><div id='cp-cbox' style='height:220px;overflow-y:auto;background:#12151c;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px'><div><b style='color:#f5d061'>GrandMaster:</b> Кто на 100 корон?</div><div><b style='color:#4ade80'>Alex:</b> Готов!</div></div><div style='display:flex;gap:8px'><input id='cp-cinp' class='cp-input' style='margin:0' placeholder='Сообщение...'><button class='cp-btn' style='width:auto;margin:0;padding:0 16px' onclick='cpMsg()'>&#10148;</button></div></div></div>",
     "<div id='cp-tab-shop' class='cp-tab-screen'><div class='cp-card'><h3>Магазин и Блокировка рекламы</h3>",
@@ -169,12 +169,7 @@ function cpCopy() {
   document.execCommand('copy');
   alert('Скопировано: ' + i.value);
 }
-function cpTap() {
-  cpS.taps++;
-  if (cpS.taps >= 5) {
-    cpS.taps = 0;
-    cpAdmPrompt();
-  }
+function cpTap(){}
 }
 function cpAdmPrompt() {
   if (prompt('PIN администратора (7777):') === '7777') {
@@ -1657,4 +1652,57 @@ function boot(){purge();injectShop();initPaid();injectLang();injectRules()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,800)});else setTimeout(boot,800);
 setInterval(function(){purge();injectShop();injectLang();injectRules();labelOpts()},400);
 setInterval(function(){if(curLang!=='ru')doTrans()},6000);
-})();</script></body></html>
+})();</script>
+<script data-cp-keep="1">
+(function(){
+  window.cpTap = function(){};
+  function syncUI(){
+    var adm = document.getElementById('cp-tab-admin') || document.getElementById('cp-adm');
+    if(adm) adm.remove();
+    var bal = +(localStorage.getItem('cp_gb') || 1250);
+    var tb = document.getElementById('cp-topbar');
+    if(!tb){
+      tb = document.createElement('div');
+      tb.id = 'cp-topbar';
+      tb.setAttribute('data-cp-keep', '1');
+      tb.style.cssText = 'position:fixed;top:0;left:0;right:0;height:50px;background:#1b202b;border-bottom:1px solid #d4af37;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:99999;';
+      tb.innerHTML = "<div class='cp-brand' data-cp-keep='1' style='font-weight:800;font-size:16px;color:#f5d061;user-select:none'>♚ CHESS PRO</div>" +
+                     "<div class='cp-wallet-pill' data-cp-keep='1' onclick='if(typeof cpTab==="function")cpTab("shop")' style='display:flex;align-items:center;gap:6px;background:#232936;border:1px solid #d4af37;border-radius:20px;padding:5px 12px;font-size:14px;font-weight:700;color:#f5d061;cursor:pointer'><span id='cp-bal' data-cp-keep='1'>👑 " + bal + "</span></div>";
+      document.body.prepend(tb);
+    } else {
+      tb.setAttribute('data-cp-keep', '1');
+      tb.style.display = 'flex';
+      var brand = tb.querySelector('.cp-brand');
+      if(brand){ brand.removeAttribute('onclick'); brand.style.cursor = 'default'; }
+      var bEl = document.getElementById('cp-bal');
+      if(bEl){ bEl.setAttribute('data-cp-keep', '1'); bEl.textContent = '👑 ' + bal; }
+    }
+    var ad = document.getElementById('cp-ad-banner');
+    var noAds = localStorage.getItem('cp_na') === '1' || localStorage.getItem('cp_vip') === '1';
+    if(!ad && !noAds){
+      ad = document.createElement('div');
+      ad.id = 'cp-ad-banner';
+      ad.setAttribute('data-cp-keep', '1');
+      ad.style.cssText = 'position:fixed;top:50px;left:0;right:0;height:38px;background:#251d3a;border-bottom:1px solid #4c1d95;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:99998;font-size:12px;';
+      var adTxt = (localStorage.getItem('adm_at') || 'Турнир выходного дня! Призовой фонд 50 000 Корон').replace(/USDT|TON|BTC|ETH/gi, 'Корон');
+      var adLnk = localStorage.getItem('adm_al') || 'https://t.me';
+      ad.innerHTML = "<div data-cp-keep='1' style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px;color:#f0f2f5' onclick='window.open(\"" + adLnk + "\")'><span data-cp-keep='1' style='background:#7c3aed;color:#fff;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;margin-right:6px'>РЕКЛАМА</span><span id='cp-ad-t' data-cp-keep='1'>" + adTxt + "</span></div><button data-cp-keep='1' style='background:rgba(255,255,255,0.12);color:#f5d061;border:1px solid #f5d061;border-radius:6px;font-size:10px;padding:2px 6px;cursor:pointer' onclick='if(typeof cpTab==="function")cpTab("shop")'>Убрать</button>";
+      document.body.appendChild(ad);
+    } else if(ad && !noAds) {
+      ad.setAttribute('data-cp-keep', '1');
+      ad.style.display = 'flex';
+    }
+  }
+  window.cpDraw = function(){
+    var bal = +(localStorage.getItem('cp_gb') || 1250);
+    if(typeof cpS !== 'undefined'){ cpS.curr = 'game'; cpS.gBal = bal; cpS.cBal = 0; }
+    var b = document.getElementById('cp-bal');
+    if(b) b.textContent = '👑 ' + bal;
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncUI);
+  else syncUI();
+  setInterval(syncUI, 500);
+})();
+</script>
+
+</body></html>
