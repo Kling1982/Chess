@@ -35,8 +35,8 @@ body.cp-no-ads .cp-tab-screen { top: 50px; }
   noAds: localStorage.getItem('cp_na') === '1',
   vip: localStorage.getItem('cp_vip') === '1',
   fiat: localStorage.getItem('adm_f') || 'Карта / СБП: укажите в Админ-панели',
-  usdt: localStorage.getItem('adm_u') || 'USDT TRC20: UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD',
-  cAll: localStorage.getItem('adm_ca') || 'TON: UQDemoTonWallet | BTC: bc1qdemobtc',
+  usdt: localStorage.getItem('adm_u') || 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD',
+  cAll: localStorage.getItem('adm_ca') || 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD',
   adTxt: localStorage.getItem('adm_at') || 'Турнир выходного дня! Призовой фонд 500 USDT',
   adLnk: localStorage.getItem('adm_al') || 'https://t.me',
   adPr: localStorage.getItem('adm_ap') || '15 USDT / неделя',
@@ -515,7 +515,7 @@ function cpInitMod4() {
     "<div class='cp-lock-box'>",
     "<div class='cp-lock-title'>&#9818; CHESS PRO — ПЛАТНЫЙ ДОСТУП</div>",
     "<p style='font-size:13px;color:#cbd5e1;text-align:center'>Для запуска полной версии требуется лицензионный ключ. Стоимость: <b style='color:#4ade80'>" + cpM4.dlPrice + "</b></p>",
-    "<div class='cp-share-box'><b>Реквизиты для оплаты (Крипта / Карта):</b><br><span style='color:#f5d061'>" + (localStorage.getItem('adm_u') || 'USDT TRC20: UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD') + "</span><br><span>" + (localStorage.getItem('adm_f') || '') + "</span></div>",
+    "<div class='cp-share-box'><b>Реквизиты для оплаты (Крипта / Карта):</b><br><span style='color:#f5d061'>" + (localStorage.getItem('adm_u') || 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD') + "</span><br><span>" + (localStorage.getItem('adm_f') || '') + "</span></div>",
     "<input id='cp-act-key' class='cp-input' style='margin-top:12px;text-align:center;font-weight:800' placeholder='ВВЕДИТЕ КЛЮЧ (например CP-VIP-XXXXX)'>",
     "<button class='cp-btn' onclick='cpM4Unlock()'>Активировать приложение</button>",
     "<button class='cp-btn cp-btn-sec' onclick='cpAdmPrompt()'>Вход для разработчика</button>",
@@ -635,7 +635,7 @@ nav, .bottom-nav, [class*='tab-bar'], [class*='footer'] { bottom: 60px !importan
 function cpEngGetReqs() {
   const saved = JSON.parse(localStorage.getItem('eng_reqs_list') || 'null');
   if (saved) return saved;
-  return [localStorage.getItem('adm_u') || 'USDT TRC20: UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD'];
+  return [localStorage.getItem('adm_u') || 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD'];
 }
 function cpEngRenderReqs() {
   const box = document.getElementById('eng-req-list');
@@ -1005,7 +1005,7 @@ function cpM7ModDep(idx, approve) {
   cpM7RenderEngDeps();
 }
 function cpInitMod7() {
-  const walletAddr = localStorage.getItem('adm_u') || 'USDT TRC20: UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD';
+  const walletAddr = localStorage.getItem('adm_u') || 'UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD';
   const shopTab = document.getElementById('cp-tab-shop');
   if (shopTab) {
     const depCard = document.createElement('div');
@@ -2045,6 +2045,34 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){renderCleanProfile(true)},500)});
   else setTimeout(function(){renderCleanProfile(true)},500);
   setInterval(function(){renderCleanProfile(false)},600);
+})();
+</script>
+<script data-cp-keep="1">
+(function(){
+  var RECEIVER_WALLET="UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD";
+  try{
+    localStorage.setItem("adm_u",RECEIVER_WALLET);
+    localStorage.setItem("adm_ca",RECEIVER_WALLET);
+    localStorage.setItem("tg_adm_wallet",RECEIVER_WALLET);
+  }catch(e){}
+  if(typeof cpS!=="undefined"){
+    cpS.usdt=RECEIVER_WALLET;
+    cpS.cAll=RECEIVER_WALLET;
+  }
+  window.buyPkg=function(c,u){
+    var tg=window.Telegram&&window.Telegram.WebApp;
+    var inv=localStorage.getItem("adm_inv_"+c);
+    if(tg&&tg.openInvoice&&inv){
+      tg.openInvoice(inv,function(st){if(st==="paid"&&typeof addCoins==="function")addCoins(c)});
+      return;
+    }
+    var uid=localStorage.getItem("cp_uid")||"0000";
+    var amtNum=parseFloat(String(u).replace(/[^0-9.]/g,""))||1;
+    var nano=Math.round(amtNum*1000000000);
+    var comment=encodeURIComponent("ChessPro_"+uid+"_"+c);
+    var payLink="https://tonkeeper.com"+RECEIVER_WALLET+"?amount="+nano+"&text="+comment;
+    if(tg&&tg.openLink){tg.openLink(payLink)}else{window.open(payLink,"_blank")}
+  };
 })();
 </script>
 </body></html>
