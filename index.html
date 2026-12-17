@@ -1313,15 +1313,7 @@ function cpInitMod9() {
   });
   const profTab = document.getElementById('cp-tab-profile');
   if (profTab) {
-    const exCard = document.createElement('div');
-    exCard.className = 'cp-card';
-    exCard.innerHTML = [
-      "<h3>&#128260; Обменник: Короны &#8594; USDT</h3>",
-      "<p style='font-size:11px;color:#94a3b8;margin:0 0 6px 0'>Мгновенная конвертация игровых корон на крипто-счёт:</p>",
-      "<input id='ex-coins' class='cp-input' type='number' placeholder='Сколько корон обменять (например 500)'>",
-      "<button class='cp-btn' onclick='cpM9Exchange()'></button>"
-    ].join('');
-    profTab.insertBefore(exCard, profTab.children[2]);
+    
     const puzCard = document.createElement('div');
     puzCard.className = 'cp-card';
     puzCard.innerHTML = "<h3>&#9818; Шахматные задачи (+75 👑)</h3><div id='cp-puz-area' class='cp-puz-box'></div>";
