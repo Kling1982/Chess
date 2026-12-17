@@ -2075,4 +2075,110 @@ body.cp-no-ads .cp-tab-screen{top:50px}
   };
 })();
 </script>
+<style data-cp-keep="1">
+#cp-multipay-ovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:100005;align-items:center;justify-content:center;padding:16px}
+#cp-multipay-box{background:#1b202b;border:1px solid #d4af37;border-radius:16px;padding:18px;width:100%;max-width:360px;color:#f0f2f5;font-family:sans-serif}
+</style>
+<script data-cp-keep="1">
+(function(){
+  var RW="UQDOeUHruFMa3KG9ZiRF01pkLSYNG83yzW_NHQm5BBi51FKD";
+  var NOTIFY_MAIL="ip5788918@gmail.com";
+  var CURRENCIES=[
+    {code:"USDT_TON",name:"USDT (сеть TON)",rate:1.0,dec:2,type:"ton_jetton",jetton:"EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",jdec:6},
+    {code:"TON",name:"TON (Toncoin)",rate:0.18,dec:3,type:"ton_native"},
+    {code:"NOT",name:"NOT (Notcoin)",rate:145.0,dec:0,type:"ton_jetton",jetton:"EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT",jdec:9},
+    {code:"DOGS",name:"DOGS (сеть TON)",rate:1850.0,dec:0,type:"ton_jetton",jetton:"EQCvxJy4eG8hyHBFsZ7eePxrRsUQSFE_jpptRAYBmcG_DOGS",jdec:9},
+    {code:"USDC_TON",name:"USDC (сеть TON)",rate:1.0,dec:2,type:"ton_jetton",jetton:"EQB-MPwrd1G6WKNkLz_VnV6WqBDd142KMQv-g1O-8QUA3728",jdec:6},
+    {code:"STARS",name:"Telegram Stars ⭐",rate:55.0,dec:0,type:"stars"},
+    {code:"RUB",name:"Карта / СБП (RUB ₽)",rate:95.0,dec:0,type:"fiat"},
+    {code:"KZT",name:"Карта (KZT ₸)",rate:490.0,dec:0,type:"fiat"},
+    {code:"BYN",name:"Карта (BYN Br)",rate:3.25,dec:2,type:"fiat"},
+    {code:"UAH",name:"Карта (UAH ₴)",rate:41.5,dec:0,type:"fiat"},
+    {code:"USD",name:"Банковская карта (USD $)",rate:1.0,dec:2,type:"fiat"},
+    {code:"EUR",name:"Банковская карта (EUR €)",rate:0.92,dec:2,type:"fiat"}
+  ];
+  var curOrder=null;
+  function sendMailReceipt(info){
+    try{
+      var fd=new FormData();
+      fd.append("_subject","Chess Pro: Заказ на "+info.crowns+" Корон ("+info.sumText+")");
+      fd.append("_captcha","false");
+      fd.append("Игрок",info.nick+" (ID: "+info.uid+")");
+      fd.append("Пакет_корон",String(info.crowns)+" 👑");
+      fd.append("Валюта_и_сумма",info.sumText);
+      fd.append("Код_платежа",info.txCode);
+      fd.append("Время",new Date().toLocaleString("ru-RU"));
+      fetch("https://formsubmit.co"+NOTIFY_MAIL,{method:"POST",body:fd,headers:{"Accept":"application/json"}}).catch(function(){});
+    }catch(e){}
+  }
+  function ensureMultiPayModal(){
+    if(document.getElementById("cp-multipay-ovl"))return;
+    var ovl=document.createElement("div");
+    ovl.id="cp-multipay-ovl";
+    ovl.setAttribute("data-cp-keep","1");
+    var opts=CURRENCIES.map(function(c,i){return"<option value='"+i+"'>"+c.name+"</option>"}).join("");
+    ovl.innerHTML=[
+      "<div id='cp-multipay-box' data-cp-keep='1'>",
+      "<div data-cp-keep='1' style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b data-cp-keep='1' style='color:#f5d061;font-size:15px'>Оплата пакета: <span id='mp-cr' data-cp-keep='1'></span> 👑</b><button data-cp-keep='1' onclick='document.getElementById(\"cp-multipay-ovl\").style.display=\"none\"' style='background:#283040;color:#fff;border:none;border-radius:6px;padding:4px 9px;cursor:pointer'>✕</button></div>",
+      "<label data-cp-keep='1' style='font-size:11px;color:#94a3b8'>Выберите удобную валюту оплаты:</label>",
+      "<select id='mp-cur-sel' data-cp-keep='1' class='cp-select' onchange='cpRecalcMultiPay()'>"+opts+"</select>",
+      "<div data-cp-keep='1' style='background:#12151c;border:1px dashed #d4af37;border-radius:10px;padding:12px;margin:10px 0;text-align:center'>",
+      "<div data-cp-keep='1' style='font-size:11px;color:#94a3b8'>Сумма к оплате (автоконвертация):</div>",
+      "<div id='mp-sum-val' data-cp-keep='1' style='font-size:20px;font-weight:900;color:#4ade80;margin-top:4px'></div>",
+      "<div id='mp-tx-code' data-cp-keep='1' style='font-size:10px;color:#8a94a6;margin-top:4px'></div>",
+      "</div>",
+      "<button class='cp-btn' data-cp-keep='1' onclick='cpExecMultiPay()'>Перейти к оплате</button>",
+      "</div>"
+    ].join("");
+    document.body.appendChild(ovl);
+  }
+  window.cpRecalcMultiPay=function(){
+    if(!curOrder)return;
+    var sel=document.getElementById("mp-cur-sel");
+    var c=CURRENCIES[+(sel?sel.value:0)]||CURRENCIES[0];
+    var val=(curOrder.usd*c.rate).toFixed(c.dec);
+    var sumEl=document.getElementById("mp-sum-val");
+    if(sumEl)sumEl.textContent=val+" "+c.code.replace("_TON","");
+    var codeEl=document.getElementById("mp-tx-code");
+    if(codeEl)codeEl.textContent="Код операции: "+curOrder.txCode;
+  };
+  window.cpExecMultiPay=function(){
+    if(!curOrder)return;
+    var sel=document.getElementById("mp-cur-sel");
+    var c=CURRENCIES[+(sel?sel.value:0)]||CURRENCIES[0];
+    var val=(curOrder.usd*c.rate).toFixed(c.dec);
+    var sumText=val+" "+c.code.replace("_TON","");
+    sendMailReceipt({uid:curOrder.uid,nick:curOrder.nick,crowns:curOrder.crowns,sumText:sumText,txCode:curOrder.txCode});
+    document.getElementById("cp-multipay-ovl").style.display="none";
+    var tg=window.Telegram&&window.Telegram.WebApp;
+    if(c.type==="ton_native"){
+      var nano=Math.round(parseFloat(val)*1000000000);
+      var link="https://tonkeeper.com"+RW+"?amount="+nano+"&text="+encodeURIComponent(curOrder.txCode);
+      if(tg&&tg.openLink)tg.openLink(link);else window.open(link,"_blank");
+    }else if(c.type==="ton_jetton"){
+      var units=Math.round(parseFloat(val)*Math.pow(10,c.jdec));
+      var jlink="https://tonkeeper.com"+RW+"?jetton="+c.jetton+"&amount="+units+"&text="+encodeURIComponent(curOrder.txCode);
+      if(tg&&tg.openLink)tg.openLink(jlink);else window.open(jlink,"_blank");
+    }else{
+      alert("Заявка на "+curOrder.crowns+" 👑 ("+sumText+") сформирована и отправлена на обработку! Код: "+curOrder.txCode);
+    }
+  };
+  window.buyPkg=function(c,u){
+    var tg=window.Telegram&&window.Telegram.WebApp;
+    var inv=localStorage.getItem("adm_inv_"+c);
+    if(tg&&tg.openInvoice&&inv){
+      tg.openInvoice(inv,function(st){if(st==="paid"){sendMailReceipt({uid:localStorage.getItem("cp_uid")||"0",nick:localStorage.getItem("cp_nick")||"Player",crowns:c,sumText:"Telegram Invoice",txCode:"INV_"+c});if(typeof addCoins==="function")addCoins(c)}});
+      return;
+    }
+    ensureMultiPayModal();
+    var uid=localStorage.getItem("cp_uid")||"1000";
+    var nick=localStorage.getItem("cp_nick")||"Player";
+    var usd=parseFloat(String(u).replace(/[^0-9.]/g,""))||1;
+    curOrder={uid:uid,nick:nick,crowns:c,usd:usd,txCode:"CP_"+uid+"_"+c+"_"+String(Date.now()).slice(-4)};
+    var crEl=document.getElementById("mp-cr");if(crEl)crEl.textContent=String(c);
+    document.getElementById("cp-multipay-ovl").style.display="flex";
+    cpRecalcMultiPay();
+  };
+})();
+</script>
 </body></html>
