@@ -1705,4 +1705,64 @@ setInterval(function(){if(curLang!=='ru')doTrans()},6000);
 })();
 </script>
 
+
+<script data-cp-keep="1">
+(function(){
+  function addPlaceholderOption(){
+    var sub = document.getElementById('sublv');
+    if(!sub) return;
+    if(!sub.querySelector('option[value=""]')){
+      var ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = '— Выберите из списка —';
+      ph.selected = true;
+      sub.insertBefore(ph, sub.firstChild);
+      sub.value = '';
+    }
+  }
+
+  function wrapMenus(){
+    if(typeof window.updSubMenu === 'function' && !window.updSubMenu._noAuto){
+      var origUpd = window.updSubMenu;
+      window.updSubMenu = function(){
+        origUpd.apply(this, arguments);
+        addPlaceholderOption();
+        var sub = document.getElementById('sublv');
+        if(sub){
+          sub.value = '';
+          sub.disabled = false;
+        }
+      };
+      window.updSubMenu._noAuto = true;
+    }
+
+    var lv = document.getElementById('lv');
+    var sub = document.getElementById('sublv');
+    if(lv && !lv._noAutoBound){
+      lv._noAutoBound = true;
+      lv.addEventListener('change', function(){
+        setTimeout(function(){
+          addPlaceholderOption();
+          var s = document.getElementById('sublv');
+          if(s){
+            s.value = '';
+            s.disabled = false;
+          }
+        }, 30);
+      });
+    }
+    if(sub){
+      sub.disabled = false;
+      if(sub.options.length > 0 && !sub.querySelector('option[value=""]')){
+        addPlaceholderOption();
+      }
+    }
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(wrapMenus, 300); });
+  else setTimeout(wrapMenus, 300);
+  setInterval(wrapMenus, 500);
+})();
+</script>
+
 </body></html>
