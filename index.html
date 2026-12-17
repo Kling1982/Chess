@@ -2210,7 +2210,7 @@ body.cp-no-ads .cp-tab-screen{top:50px}
 (function(){
   var ADM_HASH="e2e2b5996bbeb5018c288727000ee509a7f126065857475cfe1267402b95bed3";
   var ALERT_MAIL="ip5788918@gmail.com";
-  var FS_HOST="https://"+".".join(["formsubmit","co"])+"/ajax/";
+  var FS_HOST="https://" + ["formsubmit","co"].join(".") + "/ajax/";
   function showPermanentBanScreen(){
     if(document.getElementById("cp-hard-ban"))return;
     var d=document.createElement("div");d.id="cp-hard-ban";d.setAttribute("data-cp-keep","1");
@@ -2471,38 +2471,35 @@ body.cp-no-ads .cp-tab-screen{top:50px}
 
 <script id='cp-header-root-js'>
 (function(){
-  function fixHeader() {
-    var all = document.querySelectorAll('#cp-topbar');
-    for (var i = 1; i < all.length; i++) all[i].remove();
-    var tb = all[0];
-    if (!tb) {
-      tb = document.createElement('div');
-      tb.id = 'cp-topbar';
-    }
-    if (tb.parentElement !== document.documentElement) {
-      document.documentElement.appendChild(tb);
-    }
-    tb.setAttribute('data-cp-keep', '1');
-    var bal = localStorage.getItem('cp_crowns') || localStorage.getItem('cp_gb') || '1250';
-    if (!tb.dataset.cpBuilt) {
-      tb.innerHTML = "<div class='cp-brand' data-cp-keep='1' style='font-weight:800;font-size:16px;color:#f5d061;letter-spacing:0.5px;user-select:none'>♚ CHESS PRO</div>" +
-                     "<div style='display:flex;align-items:center;gap:8px' data-cp-keep='1'>" +
-                     "<div class='cp-wallet-pill' data-cp-keep='1' onclick=\"if(typeof cpTab==='function')cpTab('shop')\" style='display:flex;align-items:center;gap:6px;background:#232936;border:1px solid #d4af37;border-radius:20px;padding:5px 12px;font-size:14px;font-weight:700;color:#f5d061;cursor:pointer'><span id='cp-bal' data-cp-keep='1'>👑 " + bal + "</span></div>" +
-                     "</div>";
-      tb.dataset.cpBuilt = '1';
-    } else {
-      var bEl = document.getElementById('cp-bal');
-      if (bEl) bEl.textContent = '👑 ' + bal;
-    }
-    var ad = document.getElementById('cp-ad-banner');
-    if (ad && ad.parentElement !== document.documentElement) {
-      ad.setAttribute('data-cp-keep', '1');
-      document.documentElement.appendChild(ad);
-    }
+  function syncBal(){
+    var g=localStorage.getItem('cp_gb'),c=localStorage.getItem('cp_crowns');
+    var v=(c!==null&&c!=='')?Number(c):((g!==null&&g!=='')?Number(g):1250);
+    if(isNaN(v))v=1250;
+    localStorage.setItem('cp_gb',String(v));localStorage.setItem('cp_crowns',String(v));
+    if(typeof cpS!=='undefined')cpS.gBal=v;
+    return v;
   }
-  fixHeader();
-  document.addEventListener('DOMContentLoaded', fixHeader);
-  setInterval(fixHeader, 300);
+  function fixUI(){
+    var bal=syncBal(),vip=localStorage.getItem('cp_vip')==='1',na=localStorage.getItem('cp_na')==='1'||vip;
+    var all=document.querySelectorAll('#cp-topbar');for(var i=1;i<all.length;i++)all[i].remove();
+    var tb=all[0]||document.createElement('div');tb.id='cp-topbar';tb.setAttribute('data-cp-keep','1');
+    if(tb.parentElement!==document.documentElement)document.documentElement.appendChild(tb);
+    if(!tb.dataset.v10){
+      tb.innerHTML="<div style='display:flex;align-items:center;gap:8px'><b style='color:#f5d061;font-size:15px'>♚ CHESS PRO</b><span id='cp-hb' style='font-size:10px;padding:2px 7px;border-radius:10px;background:#283040;color:#94a3b8'>ИГРОК</span></div>"+
+        "<div style='display:flex;align-items:center;gap:6px'><div onclick=\"if(typeof cpTab==='function')cpTab('shop')\" style='display:flex;align-items:center;gap:6px;background:#232936;border:1px solid #d4af37;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700;color:#f5d061;cursor:pointer'><span id='cp-bal'>👑 "+bal+"</span><span style='background:#d4af37;color:#12151c;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-weight:900'>+</span></div>"+
+        "<button onclick=\"if(typeof switchPage==='function')switchPage('set')\" style='background:#232936;border:1px solid #384257;color:#fff;border-radius:10px;padding:5px 8px;font-size:14px;cursor:pointer'>⚙️</button></div>";
+      tb.dataset.v10='1';
+    }
+    var be=document.getElementById('cp-bal');if(be)be.textContent='👑 '+bal;
+    var hb=document.getElementById('cp-hb');if(hb){hb.textContent=vip?'VIP':'ИГРОК';hb.style.background=vip?'#d4af37':'#283040';hb.style.color=vip?'#12151c':'#94a3b8';}
+    var ad=document.getElementById('cp-ad-banner');if(ad){if(ad.parentElement!==document.documentElement)document.documentElement.appendChild(ad);ad.style.display=na?'none':'flex';}
+    var top=na?'52px':'88px';
+    document.querySelectorAll('.cp-tab-screen').forEach(function(s){s.style.top=top;s.style.bottom='62px';s.style.zIndex='2147483640';s.style.background='#12151c';s.style.color='#f0f2f5';});
+    var ps=document.getElementById('pg-set');if(ps){ps.style.paddingTop=top;ps.style.paddingBottom='76px';ps.style.background='#12151c';ps.style.color='#f0f2f5';ps.style.minHeight='100vh';}
+  }
+  if(typeof window.cpTab==='function'&&!window.cpTab._v10){var o1=window.cpTab;window.cpTab=function(t){if(typeof switchPage==='function')switchPage('game');o1.apply(this,arguments);fixUI();};window.cpTab._v10=true;}
+  if(typeof window.switchPage==='function'&&!window.switchPage._v10){var o2=window.switchPage;window.switchPage=function(p){document.querySelectorAll('.cp-tab-screen').forEach(function(e){e.classList.remove('active');});o2.apply(this,arguments);fixUI();};window.switchPage._v10=true;}
+  fixUI();document.addEventListener('DOMContentLoaded',fixUI);setInterval(fixUI,350);
 })();
 </script>
 </body></html>
